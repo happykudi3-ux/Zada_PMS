@@ -73,156 +73,22 @@ h2.t{font-size:clamp(26px,3.4vw,36px);line-height:1.08;margin:0 0 6px}.lead{colo
 pre,.scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack tr.sec td{padding-inline-start:8px}.stack tr.sec td::before{content:none}.steps li{grid-template-columns:1fr}.dist div{grid-template-columns:100px 1fr 30px}}
 @media(prefers-reduced-motion:no-preference){.prog i,.ring circle.v{transition:all .4s ease}}
+.wrap.one{grid-template-columns:minmax(0,1fr)}
+#who{display:flex;gap:10px;align-items:center;font-size:14px;color:#dbe4ff}
+.chip.dk{background:#1d1a55;color:#dbe4ff}
+button.sm{min-height:36px;padding:4px 12px;font-size:14px;border-color:#19d3ff;color:#19d3ff}
+button:disabled{opacity:.55;cursor:not-allowed}
+[hidden]{display:none!important}
+.login{max-width:460px;margin:6vh auto;display:grid;gap:12px}.login label{display:grid;gap:6px}
+.rel{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:600}.rel input{width:22px;min-height:22px}
+.addf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;align-items:end}.addf label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header><svg viewBox="0 0 100 100" aria-label="Zada Zada"><defs><linearGradient id="zzg" gradientUnits="userSpaceOnUse" x1="14" y1="0" x2="86" y2="0"><stop offset="0" stop-color="#19d3ff"/><stop offset=".4" stop-color="#4f7dff"/><stop offset=".65" stop-color="#9a45ff"/><stop offset="1" stop-color="#ff2bd6"/></linearGradient></defs><rect width="100" height="100" rx="18" fill="#07052a"/><path d="M14 27V14h13 M73 14h13v13 M14 73v13h13 M86 73v13H73" fill="none" stroke="url(#zzg)" stroke-width="2.4"/><path d="M20 33h12L20 47h12 M36 47L42 33L48 47 M52 33v14h5a7 7 0 0 0 0-14z M68 47L74 33L80 47 M20 55h12L20 69h12 M36 69L42 55L48 69 M52 55v14h5a7 7 0 0 0 0-14z M68 69L74 55L80 69" fill="none" stroke="url(#zzg)" stroke-width="2.6" stroke-linejoin="round"/></svg>
-<div><h1>Zada Zada PMS</h1><p>Goals, half-yearly reviews and annual increments</p></div><span class="fy">FY Apr 2026 – Mar 2027 · <span id="cnt"></span></span></header>
-<nav id="nav"><a href="#people">People &amp; goals</a><a href="#calibration">Calibration</a><a href="#increments">Increments</a><a href="#directory">Directory</a><a href="#framework">Framework</a></nav>
-<main id="app"></main><div id="toast"></div>
-<script>
-{
-const PEOPLE=[
-["Zuhaib Zafar","Leadership","CEO & Founder","","2021-05-01"],["Bharath Kumar","Leadership","Head of Operations & Co-founder","Zuhaib Zafar","2021-05-25"],
-["Santhosh","SEO","Head of SEO","Bharath Kumar","2022-01-01"],["Shweta Gupta","SEO","Sr. SEO Specialist","Santhosh","2021-06-17"],["Ashik B","SEO","Assistant Team Lead SEO","Santhosh","2022-01-17"],
-["Swati","SEO","SEO & CRO Specialist","Santhosh","2022-04-05"],["Pooja Sharma","SEO","Sr. SEO Executive","Santhosh","2023-08-01"],["Livani Saroya","SEO","Sr. SEO Specialist","Santhosh","2023-12-04"],
-["Palvi Dhiman","SEO","Sr. SEO Specialist","Santhosh","2024-03-27"],["Kajal Ravishankar Manjhi","SEO","Senior SEO Specialist","Santhosh","2024-04-21"],["Parvathi S","SEO","SEO Executive","Santhosh","2023-08-10"],
-["Nimmy Shaji","Design","Graphic Designer","Bharath Kumar","2024-07-08"],["Mohd Salman","Design","Senior Graphic Designer","Bharath Kumar","2025-12-31"],["Khizar Hayat","Design","Graphic Designer","Bharath Kumar","2026-09-23"],
-["Manorma Singh","PPC","","","2026-01-19"],["Sreejith","PPC","","","2024-04-21"],["Aanchal Rawat","Email","","","2026-07-06"],["Andy Trieu","Email","","","2022-06-23"],
-["Hamdan Khan","Email","","","2025-09-01"],["Jeandie Zorrilla","Email","","","2026-04-13"],["Kushi","HR","HR","Bharath Kumar","2026-12-01"]
-].map(([name,dept,des,mgr,doj],id)=>({id,name,dept,des,mgr,doj}));
-const FLAGS={"Parvathi S":"Directory form lists Bharath as manager; employee list puts her under Santhosh. Confirm.","Kajal Ravishankar Manjhi":"Joining date is 21 Apr 2024 in the employee list, 25 Apr 2024 in the form."};
-const DC={SEO:"#0057ff",Design:"#b5179e",PPC:"#e85d04",Email:"#0a8f55",HR:"#7b2cbf",Leadership:"#07052a"};
-const T={
-SEO:[["Organic traffic growth","Organic sessions on assigned client sites","+10%","per half",20],["Keyword rankings","Priority keywords in Google top 10","60%","of tracked set",15],["On-page & technical delivery","Audit fixes closed on time","95%","on time",15],["Content & link building","Briefs and quality backlinks vs plan","100%","of plan",10],["Client reporting & retention","Reports on time, no avoidable churn","100%","on time",10]],
-SEOLEAD:[["Team delivery","Team deliverables on time across clients","95%","on time",20],["Client retention & growth","Retained clients and upsells","100%","retention",15],["Portfolio results","Clients meeting traffic targets","80%","of clients",15],["People development","Reviews, training, hiring support","100%","reviews on time",10],["Process & quality","SOPs and QA checks in place","1","QA audit per quarter",10]],
-Design:[["On-time delivery","Creatives delivered by agreed date","95%","on time",20],["First-time right","Jobs closed within 2 revision rounds","85%","of jobs",15],["Brand & quality","Brand guide followed, no rework for errors","0","brand errors",15],["Output vs plan","Creatives delivered vs monthly plan","100%","of plan",10],["Skills & new formats","Motion, AI or new format work shipped","2","new formats per half",10]],
-PPC:[["ROAS / CPA vs target","Accounts meeting agreed ROAS or CPA","80%","of accounts",20],["CTR & conversion rate","Improvement vs last half","+10%","vs last half",15],["Budget pacing","Spend within ±5% of plan","100%","of accounts",10],["Optimisation & audits","Audits and tests per account","1","audit per quarter",15],["Reporting & communication","Client reports on time","100%","on time",10]],
-Email:[["Campaigns on schedule","Campaigns shipped on agreed date","95%","on time",15],["Open & click rates","Vs account benchmark","≥ benchmark","per account",20],["Deliverability","Bounce under 2%, spam under 0.1%","100%","of sends",15],["List growth & hygiene","Net list growth, cleans done","1","clean per month",10],["Testing & automation","A/B tests and flows launched","3","tests per half",10]],
-HR:[["Hiring","Time to fill and joining ratio","< 30","days to fill",15],["Onboarding & records","Directory complete, policy acknowledged","100%","of staff",15],["Payroll & attendance inputs","Inputs accurate and on time","0","errors",15],["Policy & compliance","POSH and PMS cycle run on schedule","100%","on schedule",15],["Engagement & retention","Initiatives run, voluntary attrition","1","initiative per quarter",10]]};
-const COMP=[["Quality of work","Accuracy, attention to detail"],["Productivity & ownership","Volume, deadlines, initiative"],["Collaboration & communication","Teamwork, client and internal communication"],["Professional conduct","Code of conduct, attendance, reliability"],["Learning & role skills","New skills, tools, role-specific competencies"]];
-const STAT=["Not started","In progress","On track","At risk","Completed"];
-const SCALE=[[5,"Outstanding","Far exceeds targets and is a role model"],[4,"Exceeds","Exceeds most targets"],[3,"Meets","Meets targets reliably"],[2,"Partially meets","Meets some targets, needs support"],[1,"Below","Misses most targets; improvement plan"]];
-const BANDS=[[4.5,"Outstanding","A+"],[3.75,"Exceeds","A"],[3,"Meets","B"],[2,"Partially meets","C"],[0,"Below","D"]];
-const DEF_MATRIX={"A+":"12–15%","A":"9–12%","B":"6–9%","C":"0–4%","D":"0% + improvement plan"};
-const HALF={H1:["Mid-Year Review — October","H1 Apr–Sep · rated 1–20 Oct"],H2:["Year-End Review — April","H2 Oct–Mar · rated 1–20 Apr"]};
-const tpl=p=>p.dept==="SEO"&&/Head|Lead/.test(p.des)?"SEOLEAD":p.dept;
-const reviewer=p=>p.mgr||"Bharath Kumar (interim)";
-const inCycle=p=>p.dept!=="Leadership";
-const RATED=PEOPLE.filter(inCycle);
-const pd=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
-const fmt=s=>pd(s).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
-const incElig=p=>pd(p.doj)<=new Date(2026,9,1);
-const ini=n=>n.split(" ").filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase();
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-let S;try{S=JSON.parse(localStorage.getItem("zz-pms2")||"null")}catch{}
-S=S||{cur:6,dept:"All",q:"",rev:null,emp:{},matrix:{...DEF_MATRIX}};
-const save=()=>{try{localStorage.setItem("zz-pms2",JSON.stringify(S))}catch{}};
-const E=id=>{if(!S.emp[id]){const p=PEOPLE[id];S.emp[id]={g:(T[tpl(p)]||T.SEO).map(([k,kpi,t,u,w])=>({k,kpi,t,u,w,st:0,p:0})),c:COMP.map(([k,d])=>({k,d,w:6})),r:{H1:{},H2:{}},n:{H1:{a:"",d:""},H2:{a:"",d:""}}}}return S.emp[id]};
-const items=e=>[...e.g.map((x,i)=>["g"+i,x]),...e.c.map((x,i)=>["c"+i,x])];
-const wsum=e=>items(e).reduce((s,[,x])=>s+(+x.w||0),0);
-function score(e,h,who="m"){let s=0,w=0;for(const[k,x]of items(e)){const v=+(e.r[h][k]||{})[who];if(v){s+=v*(+x.w||0);w+=+x.w||0}}return w?{v:s/w,done:w===wsum(e)}:null}
-const annual=e=>{const a=score(e,"H1"),b=score(e,"H2");return a&&b?(a.v+b.v)/2:(b||a)?.v??null};
-const band=v=>v==null?null:BANDS.find(b=>v>=b[0]);
-const prog=e=>e.g.length?Math.round(e.g.reduce((s,x)=>s+(+x.p||0),0)/e.g.length):0;
-const opts=v=>`<option value="">–</option>`+SCALE.map(([n,l])=>`<option value="${n}" title="${l}"${+v===n?" selected":""}>${n}</option>`).join("");
-const app=document.getElementById("app");
-document.getElementById("cnt").textContent=`${PEOPLE.length} employees`;
-let undo=null;
-function toast(msg,fn){const t=document.getElementById("toast");t.innerHTML=`<div class="toast" role="status">${esc(msg)}${fn?' <button id="und">Undo</button>':""}</div>`;if(fn)t.querySelector("#und").onclick=()=>{fn();t.innerHTML=""};clearTimeout(toast.h);toast.h=setTimeout(()=>t.innerHTML="",6000)}
-
-function vPeople(){
-const depts=["All",...new Set(RATED.map(p=>p.dept))];
-const list=RATED.filter(p=>(S.dept==="All"||p.dept===S.dept)&&p.name.toLowerCase().includes(S.q.toLowerCase()));
-if(!RATED.some(p=>p.id===S.cur))S.cur=RATED[0].id;
-app.innerHTML=`<div class="wrap"><aside class="side"><input id="q" type="search" placeholder="Search employee" aria-label="Search employee" value="${esc(S.q)}">
-<div class="filt" role="group" aria-label="Department">${depts.map(d=>`<button data-d="${esc(d)}" class="${S.dept===d?"on":""}">${esc(d)}</button>`).join("")}</div>
-<div class="list">${list.length?list.map(p=>`<button class="pp${p.id===S.cur?" on":""}" data-p="${p.id}"><span class="av" style="background:${DC[p.dept]}">${esc(ini(p.name))}</span><span><b>${esc(p.name)}</b><small>${esc(p.des||p.dept)}</small></span><em>${S.emp[p.id]?prog(S.emp[p.id]):0}%</em></button>`).join(""):'<p class="note">No one matches.</p>'}</div></aside>
-<section id="det"></section></div>`;
-const q=app.querySelector("#q");q.oninput=()=>{S.q=q.value;save();const pos=q.selectionStart;vPeople();const n=app.querySelector("#q");n.focus();n.setSelectionRange(pos,pos)};
-app.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{S.dept=b.dataset.d;save();vPeople()});
-app.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{S.cur=+b.dataset.p;S.rev=null;save();vPeople();if(innerWidth<900)document.getElementById("det").scrollIntoView()});
-vDet();
-}
-
-function vDet(){
-const p=PEOPLE[S.cur],e=E(S.cur),pr=prog(e),done=e.g.filter(x=>x.st===4).length,det=document.getElementById("det");
-const rc=h=>{const s=score(e,h);return `<button class="rev${S.rev===h?" on":""}" data-r="${h}">${s?`<span class="sc">${s.v.toFixed(2)}</span>`:""}<b>${HALF[h][0]}</b><small>${HALF[h][1]} · ${s?(s.done?"Rated":"Partly rated"):"Click to open"}</small></button>`};
-det.innerHTML=`<div class="card"><div class="head"><span class="av lg" style="background:${DC[p.dept]}">${esc(ini(p.name))}</span><div><h2>${esc(p.name)}</h2><div class="chips"><span class="chip">${esc(p.des||"Designation missing")}</span><span class="chip">${esc(p.dept)}</span><span class="chip">Reviewer: ${esc(reviewer(p))}</span><span class="chip">Joined ${fmt(p.doj)}</span></div></div>
-<div class="stats"><div class="stat"><b>${pr}%</b><small>Avg progress</small></div><div class="stat"><b>${done}/${e.g.length}</b><small>Goals done</small></div><div class="stat"><b>${annual(e)?.toFixed(2)??"–"}</b><small>Annual score</small></div></div></div>
-<div class="row"><span>Overall goal progress · Apr 2026 to Mar 2027</span><b style="color:var(--blue)">${pr}%</b></div><div class="prog"><i style="width:${pr}%"></i></div>
-${FLAGS[p.name]?`<p class="warn" style="font-size:14px;margin:12px 0 0">${esc(FLAGS[p.name])}</p>`:""}
-<div class="revs">${rc("H1")}${rc("H2")}</div></div>
-<div id="rp"></div>
-<h3>Performance goals — FY 2026–27 <small>${e.g.length} goals · weights ${e.g.reduce((s,x)=>s+(+x.w||0),0)}% + competencies ${e.c.reduce((s,x)=>s+(+x.w||0),0)}%</small></h3>
-${e.g.map((x,i)=>`<div class="card goal"><span class="num">${i+1}</span><div><input class="plain k" data-g="${i}" data-f="k" value="${esc(x.k)}" aria-label="Goal name"><input class="plain kpi" data-g="${i}" data-f="kpi" value="${esc(x.kpi)}" aria-label="Measure"></div>
-<div class="tgt"><input class="plain" data-g="${i}" data-f="t" value="${esc(x.t)}" aria-label="Target"><small><input class="plain note" style="text-align:right" data-g="${i}" data-f="u" value="${esc(x.u)}" aria-label="Target unit"></small><span class="wt">Weight <input type="number" min="0" max="100" data-g="${i}" data-f="w" value="${esc(x.w)}" aria-label="Weight %">%</span></div>
-<div class="st" role="group" aria-label="Status">${STAT.map((s,j)=>`<button class="s${j}${x.st===j?" on":""}" data-g="${i}" data-s="${j}">${s}</button>`).join("")}<button class="x" data-del="${i}" aria-label="Remove goal">Remove</button></div>
-<div class="sl"><span class="note">Progress</span><input type="range" min="0" max="100" step="5" value="${+x.p||0}" data-g="${i}" data-pr aria-label="Progress"><b>${+x.p||0}%</b></div></div>`).join("")}
-<p><button class="ghost" id="add">Add a goal</button> <button class="ghost" id="reset">Reset to template</button></p>`;
-det.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{S.rev=S.rev===b.dataset.r?null:b.dataset.r;save();vDet();if(S.rev)document.getElementById("rp").scrollIntoView({block:"nearest"})});
-det.querySelectorAll("input[data-f]").forEach(el=>el.onchange=()=>{const g=e.g[+el.dataset.g],f=el.dataset.f;g[f]=f==="w"?Math.max(0,+el.value||0):el.value;save();if(f==="w")vDet()});
-det.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{const g=e.g[+b.dataset.g];g.st=+b.dataset.s;if(g.st===4)g.p=100;if(g.st===0)g.p=0;save();vPeople()});
-det.querySelectorAll("[data-pr]").forEach(el=>{el.oninput=()=>el.nextElementSibling.textContent=el.value+"%";el.onchange=()=>{const g=e.g[+el.dataset.g];g.p=+el.value;if(g.p===100)g.st=4;else if(g.st===0||g.st===4)g.st=g.p?1:0;save();vPeople()}});
-det.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const i=+b.dataset.del,snap=JSON.stringify(e);e.g.splice(i,1);for(const h of["H1","H2"]){const r={};for(const[k,v]of Object.entries(e.r[h])){if(k[0]!=="g")r[k]=v;else{const j=+k.slice(1);if(j<i)r[k]=v;else if(j>i)r["g"+(j-1)]=v}}e.r[h]=r}save();vPeople();toast("Goal removed.",()=>{S.emp[S.cur]=JSON.parse(snap);save();vPeople()})});
-det.querySelector("#add").onclick=()=>{e.g.push({k:"New goal",kpi:"How it will be measured",t:"Target",u:"",w:0,st:0,p:0});save();vDet();const ins=det.querySelectorAll('input[data-f="k"]');ins[ins.length-1].select()};
-det.querySelector("#reset").onclick=()=>{const snap=JSON.stringify(e);delete S.emp[S.cur];save();vPeople();toast("Sheet reset to the template.",()=>{S.emp[S.cur]=JSON.parse(snap);save();vPeople()})};
-if(S.rev)vRev();
-}
-
-function vRev(){
-const p=PEOPLE[S.cur],e=E(S.cur),h=S.rev,sc=score(e,h),ws=wsum(e),b=band(sc?.v),rp=document.getElementById("rp");
-const row=(k,x,g)=>{const r=e.r[h][k]||{};return `<tr><td><b>${esc(x.k)}</b><div class="note">${esc(g?`${x.kpi} · target ${x.t} ${x.u}`:x.d)}</div></td><td class="n">${esc(x.w)}%</td>${g?`<td>${STAT[x.st]} · ${+x.p||0}%</td>`:'<td class="note">Behaviour</td>'}<td><select data-k="${k}" data-w="s" aria-label="Self rating">${opts(r.s)}</select></td><td><select data-k="${k}" data-w="m" aria-label="Reviewer rating">${opts(r.m)}</select></td></tr>`};
-const C=2*Math.PI*74,off=C*(1-((sc?.v||0)/5));
-rp.innerHTML=`<h3>${HALF[h][0]} <small>Ratings: 5 Outstanding · 4 Exceeds · 3 Meets · 2 Partially meets · 1 Below</small></h3><div class="rp"><div class="card scroll"><table class="stack"><thead><tr><th>Goal / competency</th><th class="n">Weight</th><th>Progress</th><th>Self</th><th>Reviewer</th></tr></thead><tbody>
-<tr class="sec"><td colspan="5">Key result areas</td></tr>${e.g.map((x,i)=>row("g"+i,x,1)).join("")}<tr class="sec"><td colspan="5">Competencies (policy §11)</td></tr>${e.c.map((x,i)=>row("c"+i,x,0)).join("")}</tbody></table>
-<p class="${ws===100?"note":"warn"}">Weights total ${ws}%${ws===100?"":" — adjust goal weights so they add up to 100%"}.</p>
-<div class="grid g2"><label class="note">Key achievements<textarea data-n="a">${esc(e.n[h].a)}</textarea></label><label class="note">Development areas &amp; support<textarea data-n="d">${esc(e.n[h].d)}</textarea></label></div></div>
-<aside class="card"><div class="ring"><svg viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="74" fill="none" stroke="var(--soft)" stroke-width="14"/><circle class="v" cx="90" cy="90" r="74" fill="none" stroke="var(--blue)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}" transform="rotate(-90 90 90)"/></svg><b>${sc?sc.v.toFixed(2):"–"}<small>${h} score of 5</small></b></div>
-<p style="text-align:center;margin:0 0 12px">${b?`<span class="pill">${b[2]} · ${b[1]}</span>`:'<span class="note">Not rated yet</span>'}</p>
-<dl class="kv"><dt>Self score</dt><dd>${score(e,h,"s")?.v.toFixed(2)??"–"}</dd><dt>Reviewer</dt><dd>${esc(reviewer(p))}</dd><dt>Calibration</dt><dd>Bharath Kumar &amp; Zuhaib Zafar</dd><dt>Increment</dt><dd>${incElig(p)?"Eligible Apr 2027":"Next cycle (joined after 1 Oct 2026)"}</dd></dl></aside></div>`;
-rp.querySelectorAll("select[data-k]").forEach(el=>el.onchange=()=>{(e.r[h][el.dataset.k]=e.r[h][el.dataset.k]||{})[el.dataset.w]=el.value;save();const y=scrollY;vDet();scrollTo(0,y)});
-rp.querySelectorAll("[data-n]").forEach(el=>el.oninput=()=>{e.n[h][el.dataset.n]=el.value;save()});
-}
-
-function vCal(){
-const data=RATED.map(p=>{const e=S.emp[p.id];return{p,h1:e&&score(e,"H1")?.v,h2:e&&score(e,"H2")?.v,an:e&&annual(e),pr:e?prog(e):0}});
-const cnt=BANDS.map(b=>[b,data.filter(d=>band(d.an)?.[2]===b[2]).length]),rated=data.filter(d=>d.an!=null).length,max=Math.max(1,...cnt.map(c=>c[1])),f=v=>v==null?"–":v.toFixed(2);
-app.innerHTML=`<h2 class="t">Calibration</h2><p class="lead">${rated} of ${RATED.length} employees rated so far. Bharath Kumar and Zuhaib Zafar compare scores here before ratings are shared.</p>
-<div class="grid g2"><div class="card"><h3 style="margin-top:0">Annual band spread</h3><div class="dist">${cnt.map(([b,n])=>`<div><span>${b[2]} · ${b[1]}</span><span><i style="width:${n/max*100}%"></i></span><b>${n}</b></div>`).join("")}</div></div>
-<div class="card"><h3 style="margin-top:0">Export</h3><p class="note">Copies every goal, progress and rating as CSV, ready to paste into Excel or Google Sheets.</p><button id="csv">Copy CSV</button> <span id="msg" class="note" role="status"></span></div></div>
-<h3>All employees</h3><div class="card scroll"><table class="stack"><thead><tr><th>Name</th><th>Dept</th><th>Reviewer</th><th class="n">Progress</th><th class="n">H1</th><th class="n">H2</th><th class="n">Annual</th><th>Band</th><th>Increment guide</th></tr></thead><tbody>${data.map(d=>{const b=band(d.an);return `<tr><td><a href="#people" data-go="${d.p.id}">${esc(d.p.name)}</a></td><td>${esc(d.p.dept)}</td><td>${esc(reviewer(d.p))}</td><td class="n">${d.pr}%</td><td class="n">${f(d.h1)}</td><td class="n">${f(d.h2)}</td><td class="n"><b>${f(d.an)}</b></td><td>${b?`<span class="pill">${b[2]}</span>`:""}</td><td>${b?incElig(d.p)?esc(S.matrix[b[2]]):"Next cycle":""}</td></tr>`}).join("")}</tbody></table></div>`;
-app.querySelectorAll("[data-go]").forEach(a=>a.onclick=()=>{S.cur=+a.dataset.go;S.dept="All";S.q="";save()});
-app.querySelector("#csv").onclick=async()=>{const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;const L=[["Name","Department","Reviewer","Half","Item","Target","Weight","Status","Progress","Self","Reviewer rating"].map(q).join(",")];
-for(const p of RATED){const e=S.emp[p.id];if(!e)continue;for(const h of["H1","H2"])for(const[k,x]of items(e)){const r=e.r[h][k]||{};L.push([p.name,p.dept,reviewer(p),h,x.k,x.t?`${x.t} ${x.u||""}`.trim():"",x.w,k[0]==="g"?STAT[x.st]:"",k[0]==="g"?x.p+"%":"",r.s||"",r.m||""].map(q).join(","))}}
-const m=app.querySelector("#msg");try{await navigator.clipboard.writeText(L.join("\n"));m.textContent=`Copied ${L.length-1} rows.`}catch{m.textContent="Your browser blocked copying."}};
-}
-
-function vInc(){
-app.innerHTML=`<h2 class="t">Increment matrix</h2><p class="lead">Increments are reviewed once a year and need management approval (§11). These ranges are a starting suggestion; the founders set the final figures each year.</p>
-<div class="card scroll"><table class="stack"><thead><tr><th>Band</th><th>Annual score</th><th>Increment range</th></tr></thead><tbody>${BANDS.map((b,i)=>`<tr><td><b>${b[2]} · ${b[1]}</b></td><td>${i?`${b[0].toFixed(2)}–${(BANDS[i-1][0]-.01).toFixed(2)}`:"4.50–5.00"}</td><td><input data-m="${b[2]}" value="${esc(S.matrix[b[2]])}" aria-label="Increment for ${b[2]}"></td></tr>`).join("")}</tbody></table>
-<p><button class="ghost" id="rm">Restore suggested ranges</button></p></div>
-<h3>Also applies</h3><ul><li>Increment takes effect 1 April for staff who joined on or before 1 October of the previous year.</li><li>Promotion is considered for A+ (or two A ratings in a row) with a role opening and founder approval.</li><li>A D rating means no increment and a 60-day improvement plan with fortnightly check-ins.</li><li>Within a range, place people by market pay and current salary position.</li></ul>`;
-app.querySelectorAll("[data-m]").forEach(el=>el.onchange=()=>{S.matrix[el.dataset.m]=el.value;save()});
-app.querySelector("#rm").onclick=()=>{S.matrix={...DEF_MATRIX};save();vInc()};
-}
-
-function vDir(){
-const gaps=PEOPLE.filter(p=>!p.des&&p.dept!=="Leadership");
-app.innerHTML=`<h2 class="t">Directory &amp; reviewers</h2><p class="lead">From the Zada Zada employee list and directory form. Personal details (phone, address, birth date) are not used.</p>
-<div class="card scroll"><table class="stack"><thead><tr><th>Name</th><th>Dept</th><th>Designation</th><th>Reviewer</th><th class="n">Joined</th><th>Apr 2027 increment</th></tr></thead><tbody>${PEOPLE.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.dept)}</td><td>${esc(p.des)||'<span class="warn">Missing</span>'}</td><td>${inCycle(p)?esc(reviewer(p))+(!p.mgr?' <span class="warn">TBC</span>':""):"Founder · not rated"}</td><td class="n">${fmt(p.doj)}</td><td>${!inCycle(p)?"—":incElig(p)?"Yes":"Next cycle"}</td></tr>`).join("")}</tbody></table></div>
-<h3>To fix before goal setting</h3><ul><li><b>${gaps.length} staff</b> haven't filled the directory form, so designation and manager are missing: ${gaps.map(p=>esc(p.name)).join(", ")}. Bharath Kumar is the interim reviewer for PPC and Email.</li>${Object.entries(FLAGS).map(([n,f])=>`<li><b>${esc(n)}:</b> ${esc(f)}</li>`).join("")}</ul>`}
-
-function vFw(){
-app.innerHTML=`<h2 class="t">How performance is managed</h2><p class="lead">Built on HR Policy §11: goals set by managers, feedback through the year, a formal rating twice a year, and salary increments once a year with management approval.</p>
-<div class="grid g2"><div class="card"><h3 style="margin-top:0">Cycle</h3><ul class="steps"><li><b>Apr–Sep</b><span>H1. Mid-year review in October.</span></li><li><b>Oct–Mar</b><span>H2. Year-end review in April.</span></li><li><b>1 April</b><span>Annual increment, based on the average of H1 and H2.</span></li><li><b>FY 2026–27</b><span>First cycle: policy effective 1 Dec 2026, so H2 alone decides the April 2027 increment.</span></li></ul></div>
-<div class="card"><h3 style="margin-top:0">Score</h3><p>Each item is rated 1–5 and weighted.<br><b>Half score = Σ(rating × weight) ÷ 100</b></p><ul><li>Goals (KRAs): 70%, 3–6 goals of 10–25% each</li><li>Competencies: 30% (5 × 6%)</li><li>Progress and status are tracked monthly but don't change the score; they are evidence for it</li><li>Annual = average of H1 and H2</li></ul></div></div>
-<h3>Each half</h3><ol class="steps"><li><b>Weeks 1–2</b><span>Reviewer sets goals, targets and weights with the employee.</span></li><li><b>Monthly</b><span>1:1 check-in; update each goal's status and progress.</span></li><li><b>Day 1–7</b><span>After the half closes, the employee self-rates with evidence.</span></li><li><b>Day 8–15</b><span>Reviewer rates each item and writes achievements and development areas.</span></li><li><b>Day 16–20</b><span>Calibration by Bharath Kumar and Zuhaib Zafar.</span></li><li><b>Day 21–25</b><span>1:1 feedback and development plan. Concerns go through the grievance policy (§10).</span></li></ol>
-<h3>Rating scale</h3><div class="card scroll"><table class="stack"><thead><tr><th class="n">Rating</th><th>Label</th><th>Meaning</th></tr></thead><tbody>${SCALE.map(([n,l,m])=>`<tr><td class="n">${n}</td><td><b>${l}</b></td><td>${m}</td></tr>`).join("")}</tbody></table></div>
-<h3>Rules</h3><ul><li><b>Who is rated:</b> everyone except the two founders, who calibrate.</li><li><b>New joiners:</b> rated in a half only if they joined at least 3 months before it ends; otherwise the probation review (§7) applies.</li><li><b>Increment eligibility:</b> joined on or before 1 October for the April increment.</li><li><b>Distribution:</b> no forced bell curve at this team size; as a guide, A+ is rare (around 1 in 7).</li><li><b>Records:</b> confidential to the employee, reviewer, founders and HR.</li></ul>`}
-
-const V={people:vPeople,calibration:vCal,increments:vInc,directory:vDir,framework:vFw};
-function route(){const h=location.hash.slice(1),k=V[h]?h:"people";document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+k));V[k]();scrollTo(0,0)}
-addEventListener("hashchange",route);route();
-}
-</script>
-<p class="note" style="max-width:1320px;margin:0 auto;padding:0 max(3vw,16px) 28px">Goals, progress and ratings are saved in this browser only. KRA targets are suggested starting points for reviewers to adjust.</p>
+<div><h1>Zada Zada PMS</h1><p>Goals, half-yearly reviews and annual increments</p></div><span class="fy">FY Apr 2026 – Mar 2027<span id="cnt"></span></span><span id="who"></span></header>
+<nav id="nav"><a href="#people">People &amp; goals</a><a href="#calibration" data-admin>Calibration</a><a href="#increments" data-admin>Increments</a><a href="#directory" data-admin>Directory</a><a href="#framework">Framework</a></nav>
+<main id="app"><p class="note">Loading…</p></main><div id="toast"></div>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script src="app.js"></script>
 </body></html>
