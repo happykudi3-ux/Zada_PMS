@@ -28,7 +28,7 @@ These rules are enforced by Supabase row-level security, not just the screen.
 
 ## Setting up Supabase (one time)
 
-Project: `mhfhfnllbiglvfjzwxtc` (https://mhfhfnllbiglvfjzwxtc.supabase.co)
+Project: `mhfhfnllbiglvfjzwxtc` (https://mhfhfnllbiglvfjzwxtc.supabase.co). Steps 1 and 4 are done.
 
 1. Open **SQL Editor → New query**, paste all of `schema.sql`, check the four emails marked `CONFIRM`, and press **Run**.
 2. **Authentication → URL Configuration**: set *Site URL* to `https://zada-pms.vercel.app` and add the same URL under *Redirect URLs*.

@@ -4,5 +4,5 @@
 // Leave both empty to run in demo mode (data saved in the browser only).
 window.ZZ_CONFIG = {
   url: "https://mhfhfnllbiglvfjzwxtc.supabase.co",
-  key: ""
+  key: "sb_publishable_g2AdDcLtPdHVmZDYJel3pA_Qt2rsqEB"
 };

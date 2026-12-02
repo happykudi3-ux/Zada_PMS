@@ -1,5 +1,5 @@
 -- Zada Zada PMS — Supabase schema
--- Paste this whole file into Supabase → SQL Editor → New query → Run. Run it once.
+-- Already applied to project mhfhfnllbiglvfjzwxtc. For a fresh project: paste into SQL Editor and run once.
 --
 -- Access rules (enforced by the database, not just the app):
 --   * Employees see their own goals, self-rate themselves, and update progress on their own goals.
@@ -172,3 +172,19 @@ update public.employees set reviewer_id = (select id from public.employees where
 
 insert into public.settings (key, value) values
   ('matrix', '{"A+":"12–15%","A":"9–12%","B":"6–9%","C":"0–4%","D":"0% + improvement plan"}');
+
+-- ───────── Hardening: keep helper functions out of the public API ─────────
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+alter function public.my_id() set schema private;
+alter function public.is_admin() set schema private;
+alter function public.can_see(bigint) set schema private;
+alter function public.can_review(bigint) set schema private;
+alter function public.my_reviewer_id() set schema private;
+alter function private.my_id() set search_path = public, private;
+alter function private.is_admin() set search_path = public, private;
+alter function private.can_see(bigint) set search_path = public, private;
+alter function private.can_review(bigint) set search_path = public, private;
+alter function private.my_reviewer_id() set search_path = public, private;
+alter function public.set_progress(bigint, text, int, int, int) set search_path = public, private;
