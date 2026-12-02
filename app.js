@@ -68,7 +68,7 @@ const reviewVisible = (p, h) => DEMO || canReview(p) || !!EMP[p.id]?.rel[h];
 
 function blank(p) {
   return {g: (T[tpl(p)] || T.SEO).map(([k,kpi,t,u,w]) => ({k,kpi,t,u,w,st:0,p:0})), c: COMP.map(([k,d]) => ({k,d,w:6})),
-    r: {H1:{}, H2:{}}, n: {H1:{a:"",d:"",sn:""}, H2:{a:"",d:"",sn:""}}, rel: {H1:false, H2:false}, draft: true};
+    r: {H1:{}, H2:{}}, n: {H1:{a:"",d:"",sn:""}, H2:{a:"",d:"",sn:""}}, rel: {H1:false, H2:false}, draft: true, sig: []};
 }
 const E = id => EMP[id] || (EMP[id] = blank(byId(id)));
 const items = e => [...e.g.map((x,i) => ["g"+i, x]), ...e.c.map((x,i) => ["c"+i, x])];
@@ -102,14 +102,15 @@ const demoSave = () => { try { localStorage.setItem("zz-pms3", JSON.stringify({p
 async function cloudLoad() {
   const q = await Promise.all([
     sb.from("employees").select("*").order("id"), sb.from("goals").select("*").eq("fy", FY),
-    sb.from("self_reviews").select("*").eq("fy", FY), sb.from("reviews").select("*").eq("fy", FY), sb.from("settings").select("*")]);
+    sb.from("self_reviews").select("*").eq("fy", FY), sb.from("reviews").select("*").eq("fy", FY), sb.from("settings").select("*"), sb.from("signatures").select("*").eq("fy", FY).order("signed_at")]);
   const bad = q.find(r => r.error); if (bad) throw bad.error;
-  const [emps, goals, selfs, revs, sets] = q.map(r => r.data);
+  const [emps, goals, selfs, revs, sets, sigs] = q.map(r => r.data);
   PEOPLE = emps.map(r => ({id:r.id, name:r.name, email:r.email || "", dept:r.dept, des:r.designation || "", doj:r.doj, reviewer_id:r.reviewer_id, role:r.role, rated:r.rated, active:r.active}));
   EMP = {};
   for (const g of goals) { const e = E(g.employee_id); e.g = g.data.g || []; e.c = g.data.c || []; e.draft = false; }
   for (const s of selfs) { const e = E(s.employee_id); for (const [k,v] of Object.entries(s.data.s || {})) (e.r[s.half][k] = e.r[s.half][k] || {}).s = v; e.n[s.half].sn = s.data.note || ""; }
   for (const r of revs) { const e = E(r.employee_id); for (const [k,v] of Object.entries(r.data.m || {})) (e.r[r.half][k] = e.r[r.half][k] || {}).m = v; e.n[r.half].a = r.data.a || ""; e.n[r.half].d = r.data.d || ""; e.rel[r.half] = r.released; }
+  for (const s of sigs) E(s.employee_id).sig.push(s);
   MATRIX = sets.find(s => s.key === "matrix")?.value || {...DEF_MATRIX};
 }
 const pick = (e, h, who) => Object.fromEntries(Object.entries(e.r[h]).filter(([,v]) => v[who]).map(([k,v]) => [k, +v[who]]));
@@ -139,6 +140,60 @@ async function saveEmp(p) {
   const {error} = await sb.from("employees").update(row).eq("id", p.id); return fail(error);
 }
 const later = {}; const debounce = (key, fn) => { clearTimeout(later[key]); later[key] = setTimeout(fn, 700); };
+
+// ───────── Signatures ─────────
+// A signature stores a fingerprint of what was signed; if the goals or review change later, it shows as out of date.
+const canon = v => Array.isArray(v) ? "[" + v.map(canon).join(",") + "]" : v && typeof v === "object" ? "{" + Object.keys(v).sort().map(k => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}" : JSON.stringify(v ?? null);
+const snapGoals = e => canon({g: e.g.map(x => ({k: x.k || "", kpi: x.kpi || "", t: x.t || "", u: x.u || "", w: +x.w || 0})), c: e.c.map(x => ({k: x.k, w: +x.w || 0}))});
+const snapRev = (e, h) => canon({m: pick(e, h, "m"), s: pick(e, h, "s"), a: e.n[h].a || "", d: e.n[h].d || "", sn: e.n[h].sn || ""});
+const snapOf = (e, kind) => kind === "goals" ? snapGoals(e) : snapRev(e, kind);
+const lastSig = (e, kind, role) => [...(e.sig || [])].reverse().find(s => s.kind === kind && s.signer_role === role);
+const sigValid = (e, kind, role) => { const s = lastSig(e, kind, role); return !!s && s.snapshot === snapOf(e, kind); };
+const when = iso => new Date(iso).toLocaleString("en-IN", {day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit"});
+const SIGTXT = {
+  goals: {employee: "I agree with these goals, targets and weights.", reviewer: "I have agreed these goals with the employee."},
+  review: {reviewer: "I discussed this review face to face with the employee.", employee: "I have discussed this review with my reviewer. (Signing confirms the discussion, not agreement with every rating; concerns go through the grievance policy, §10.)"}};
+async function saveSig(id, kind, role, name) {
+  const e = E(id), row = {employee_id: id, fy: FY, kind, signer_role: role, typed_name: name.trim(), snapshot: snapOf(e, kind)};
+  if (DEMO) { e.sig.push({...row, signed_by: "demo", signed_at: new Date().toISOString()}); return demoSave(); }
+  const {data, error} = await sb.from("signatures").insert(row).select().single();
+  if (!fail(error)) return false; e.sig.push(data); return true;
+}
+function sigRows(p, e, kind) {
+  const rev = kind !== "goals", ready = rev ? (Object.values(e.r[kind]).some(v => v.m) || e.n[kind].a || e.n[kind].d) : !e.draft;
+  return ["employee", "reviewer"].map(role => {
+    const s = lastSig(e, kind, role), ok = s && s.snapshot === snapOf(e, kind), who = role === "employee" ? p.name : reviewerName(p);
+    let may = role === "employee" ? isSelf(p) && (DEMO || (rev ? e.rel[kind] : !e.draft)) : canReview(p) && (DEMO || ready);
+    let why = "";
+    if (!ok && !may) why = role === "employee" ? (rev ? "Signs after the review is released" : "Signs once the goals are saved") : (rev ? "Signs after rating" : "Signs once the goals are saved");
+    if (kind === "goals" && wsum(e) !== 100) { may = false; why = "Weights must total 100% first"; }
+    const st = s ? `<b>${esc(s.typed_name)}</b> · ${when(s.signed_at)}${ok ? "" : ' · <span class="warn">changed since signing</span>'}` : '<span class="note">Not signed</span>';
+    return `<div class="sig${ok ? " ok" : ""}"><span class="tick" aria-hidden="true">${ok ? "✓" : ""}</span><div><small>${role === "employee" ? "Employee" : "Reviewer"} · ${esc(who)}</small><div>${st}</div></div><div class="sigact">${may && !ok ? `<button class="ghost sm2" data-sign="${kind}|${role}">${s ? "Sign again" : "Sign"}</button>` : why && !ok ? `<span class="note">${why}</span>` : ""}</div></div>`;
+  }).join("");
+}
+function bindSign(root, p, e) {
+  root.querySelectorAll("[data-sign]").forEach(b => b.onclick = () => {
+    const [kind, role] = b.dataset.sign.split("|"), box = b.closest(".sig");
+    box.classList.add("open");
+    box.querySelector(".sigact").innerHTML = `<form class="sigf"><p>${esc(SIGTXT[kind === "goals" ? "goals" : "review"][role])}</p><label class="note">Type your full name to sign<input required minlength="2" autocomplete="name" value=""></label><div class="acts"><button>Sign</button><button type="button" class="ghost" data-x>Cancel</button></div></form>`;
+    const f = box.querySelector("form"), inp = f.querySelector("input"); inp.focus();
+    f.querySelector("[data-x]").onclick = () => vDet();
+    f.onsubmit = async ev => { ev.preventDefault(); f.querySelector("button").disabled = true; if (await saveSig(p.id, kind, role, inp.value)) { toast("Signed."); const y = scrollY; vDet(); scrollTo(0, y); } else f.querySelector("button").disabled = false; };
+  });
+}
+function printForm(p, e, h) {
+  const rows = (k, x, g) => { const r = (h && e.r[h][k]) || {}; return `<tr><td>${esc(x.k)}${g ? `<div class="pn">${esc(x.kpi)}</div>` : ""}</td><td>${g ? esc(`${x.t} ${x.u || ""}`) : "Behaviour"}</td><td class="n">${esc(x.w)}%</td>${h ? `<td>${g ? `${STAT[x.st]} · ${+x.p || 0}%` : ""}</td><td class="n">${r.s || "–"}</td><td class="n">${reviewVisible(p, h) ? r.m || "–" : "–"}</td>` : ""}</tr>`; };
+  const sline = (kind, role) => { const s = lastSig(e, kind, role), ok = s && s.snapshot === snapOf(e, kind); return `<div class="pl"><small>${role === "employee" ? "Employee" : "Reviewer"}: ${esc(role === "employee" ? p.name : reviewerName(p))}</small><div>${ok ? `Signed electronically as <b>${esc(s.typed_name)}</b> on ${when(s.signed_at)}` : "&nbsp;"}</div><div class="line">Signature &amp; date</div></div>`; };
+  const sc = h ? score(e, h) : null, ss = h ? score(e, h, "s") : null, b = h && reviewVisible(p, h) ? band(sc?.v) : null;
+  $("#print").innerHTML = `<h1>Zada Zada · ${h ? HALF[h][0] : "Goal agreement"} · FY 2026–27</h1>
+<p><b>${esc(p.name)}</b> · ${esc(p.des || p.dept)} · ${esc(p.dept)} · Reviewer: ${esc(reviewerName(p))} · Joined ${fmt(p.doj)}</p>
+<table><thead><tr><th>Goal / competency</th><th>Target</th><th class="n">Weight</th>${h ? '<th>Progress</th><th class="n">Self</th><th class="n">Reviewer</th>' : ""}</tr></thead><tbody>${e.g.map((x,i) => rows("g"+i, x, 1)).join("")}${e.c.map((x,i) => rows("c"+i, x, 0)).join("")}</tbody></table>
+${h ? `<p>Self score: <b>${ss ? ss.v.toFixed(2) : "–"}</b> · Reviewer score: <b>${reviewVisible(p, h) && sc ? sc.v.toFixed(2) : "–"}</b>${b ? ` · Band <b>${b[2]} ${b[1]}</b>` : ""}</p>
+<div class="pc"><div><h2>Self-assessment</h2><p>${esc(e.n[h].sn) || "–"}</p></div>${reviewVisible(p, h) ? `<div><h2>Key achievements</h2><p>${esc(e.n[h].a) || "–"}</p></div><div><h2>Development areas &amp; support</h2><p>${esc(e.n[h].d) || "–"}</p></div>` : ""}</div>` : ""}
+<h2>Sign-off</h2><div class="ps">${sline(h || "goals", "employee")}${sline(h || "goals", "reviewer")}</div>
+<p class="pn">Printed ${when(new Date().toISOString())} from zada-pms.vercel.app</p>`;
+  try { window.print(); } catch { toast("Printing is blocked here. Open zada-pms.vercel.app to print."); }
+}
 
 // ───────── Header & nav ─────────
 function chrome() {
@@ -190,10 +245,12 @@ ${e.g.map((x,i) => `<div class="card goal"><span class="num">${i+1}</span><div><
 <div class="tgt"><input class="plain" data-g="${i}" data-f="t" value="${esc(x.t)}" aria-label="Target"${edit ? "" : " readonly"}><small><input class="plain note" style="text-align:right" data-g="${i}" data-f="u" value="${esc(x.u)}" aria-label="Target unit"${edit ? "" : " readonly"}></small><span class="wt">Weight ${edit ? `<input type="number" min="0" max="100" data-g="${i}" data-f="w" value="${esc(x.w)}" aria-label="Weight %">` : `<b>${esc(x.w)}</b>`}%</span></div>
 <div class="st" role="group" aria-label="Status">${STAT.map((s,j) => `<button class="s${j}${x.st === j ? " on" : ""}" data-g="${i}" data-s="${j}"${progOK ? "" : " disabled"}>${s}</button>`).join("")}${edit ? `<button class="x" data-del="${i}" aria-label="Remove goal">Remove</button>` : ""}</div>
 <div class="sl"><span class="note">Progress</span><input type="range" min="0" max="100" step="5" value="${+x.p || 0}" data-g="${i}" data-pr aria-label="Progress"${progOK ? "" : " disabled"}><b>${+x.p || 0}%</b></div></div>`).join("")}
-${edit ? `<p class="acts">${e.draft && !DEMO ? '<button id="pub">Save goals</button> ' : ""}<button class="ghost" id="add">Add a goal</button> <button class="ghost" id="reset">Reset to template</button></p>` : ""}`;
+${edit ? `<p class="acts">${e.draft && !DEMO ? '<button id="pub">Save goals</button> ' : ""}<button class="ghost" id="add">Add a goal</button> <button class="ghost" id="reset">Reset to template</button></p>` : ""}
+<h3>Goals sign-off <small>Both sign once goals are agreed. Changing goals or weights later needs signing again.</small></h3>
+<div class="card sigs">${sigRows(p, e, "goals")}<p class="acts"><button class="ghost" id="prg">Print goal agreement</button></p></div>`;
 
   det.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { UI.rev = UI.rev === b.dataset.r ? null : b.dataset.r; saveUI(); vDet(); if (UI.rev) $("#rp").scrollIntoView({block:"nearest"}); });
-  det.querySelectorAll("input[data-f]:not([readonly])").forEach(el => el.onchange = () => { const g = e.g[+el.dataset.g], f = el.dataset.f; g[f] = f === "w" ? Math.max(0, +el.value || 0) : el.value; saveGoals(p.id); if (f === "w") vDet(); });
+  det.querySelectorAll("input[data-f]:not([readonly])").forEach(el => el.onchange = () => { const g = e.g[+el.dataset.g], f = el.dataset.f; g[f] = f === "w" ? Math.max(0, +el.value || 0) : el.value; saveGoals(p.id); const y = scrollY; vDet(); scrollTo(0, y); });
   det.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { const i = +b.dataset.g, g = e.g[i]; g.st = +b.dataset.s; if (g.st === 4) g.p = 100; if (g.st === 0) g.p = 0; saveProgress(p.id, i); vPeople(); });
   det.querySelectorAll("[data-pr]").forEach(el => { el.oninput = () => el.nextElementSibling.textContent = el.value + "%"; el.onchange = () => { const i = +el.dataset.g, g = e.g[i]; g.p = +el.value; if (g.p === 100) g.st = 4; else if (g.st === 0 || g.st === 4) g.st = g.p ? 1 : 0; saveProgress(p.id, i); vPeople(); }; });
   det.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
@@ -204,6 +261,7 @@ ${edit ? `<p class="acts">${e.draft && !DEMO ? '<button id="pub">Save goals</but
   const add = det.querySelector("#add"); if (add) add.onclick = () => { e.g.push({k:"New goal", kpi:"How it will be measured", t:"Target", u:"", w:0, st:0, p:0}); saveGoals(p.id); vDet(); const ins = det.querySelectorAll('input[data-f="k"]'); ins[ins.length-1].select(); };
   const pub = det.querySelector("#pub"); if (pub) pub.onclick = async () => { if (await saveGoals(p.id)) { toast("Goals saved."); vDet(); } };
   const rs = det.querySelector("#reset"); if (rs) rs.onclick = () => { const snap = JSON.stringify(e), b = blank(p); e.g = b.g; e.c = b.c; e.r = b.r; saveGoals(p.id); vPeople(); toast("Goals reset to the template.", () => { EMP[p.id] = JSON.parse(snap); saveGoals(p.id); vPeople(); }); };
+  bindSign(det, p, e); det.querySelector("#prg").onclick = () => printForm(p, e, null);
   if (UI.rev) vRev();
 }
 
@@ -220,24 +278,29 @@ function vRev() {
 <p class="${ws === 100 ? "note" : "warn"}">Weights total ${ws}%${ws === 100 ? "" : " — goal weights must add up to 70% so the total is 100%"}.</p>
 <div class="grid g2"><label class="note">Self-assessment: achievements and evidence<textarea data-n="sn"${self ? "" : " readonly"}>${esc(e.n[h].sn)}</textarea></label>
 ${vis ? `<label class="note">Reviewer: key achievements<textarea data-n="a"${rev ? "" : " readonly"}>${esc(e.n[h].a)}</textarea></label><label class="note">Reviewer: development areas &amp; support<textarea data-n="d"${rev ? "" : " readonly"}>${esc(e.n[h].d)}</textarea></label>` : ""}</div>
-${rev && !DEMO ? `<label class="rel"><input type="checkbox" id="rel"${e.rel[h] ? " checked" : ""}> Release this review to ${esc(p.name.split(" ")[0])} (after calibration)</label>` : ""}</div>
+${rev && !DEMO ? `<label class="rel"><input type="checkbox" id="rel"${e.rel[h] ? " checked" : ""}> Release this review to ${esc(p.name.split(" ")[0])} (after calibration)</label>` : ""}
+<h3 style="margin-top:20px">Review sign-off <small>After the face-to-face meeting</small></h3><div class="sigs">${sigRows(p, e, h)}</div>
+<p class="acts"><button class="ghost" id="prr">Print / save as PDF</button></p></div>
 <aside class="card"><div class="ring"><svg viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="74" fill="none" stroke="var(--soft)" stroke-width="14"/><circle class="v" cx="90" cy="90" r="74" fill="none" stroke="var(--blue)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}" transform="rotate(-90 90 90)"/></svg><b>${sc ? sc.v.toFixed(2) : "–"}<small>${vis ? h + " score" : "Self score"} of 5</small></b></div>
 <p style="text-align:center;margin:0 0 12px">${b ? `<span class="pill">${b[2]} · ${b[1]}</span>` : `<span class="note">${vis ? "Not rated yet" : "Reviewer rating shown after release"}</span>`}</p>
 <dl class="kv"><dt>Self score</dt><dd>${score(e, h, "s")?.v.toFixed(2) ?? "–"}</dd><dt>Reviewer</dt><dd>${esc(reviewerName(p))}</dd><dt>Calibration</dt><dd>Bharath Kumar &amp; Zuhaib Zafar</dd><dt>Increment</dt><dd>${incElig(p) ? "Eligible Apr 2027" : "Next cycle (joined after 1 Oct 2026)"}</dd></dl></aside></div>`;
   rp.querySelectorAll("select[data-k]:not([disabled])").forEach(el => el.onchange = () => { const w = el.dataset.w; (e.r[h][el.dataset.k] = e.r[h][el.dataset.k] || {})[w] = el.value; w === "s" ? saveSelf(p.id, h) : saveReview(p.id, h); const y = scrollY; vDet(); scrollTo(0, y); });
   rp.querySelectorAll("textarea[data-n]:not([readonly])").forEach(el => el.oninput = () => { const f = el.dataset.n; e.n[h][f] = el.value; debounce(p.id + h + f, () => f === "sn" ? saveSelf(p.id, h) : saveReview(p.id, h)); });
+  bindSign(rp, p, e); rp.querySelector("#prr").onclick = () => printForm(p, e, h);
   const rel = rp.querySelector("#rel"); if (rel) rel.onchange = async () => { e.rel[h] = rel.checked; if (await saveReview(p.id, h)) toast(rel.checked ? "Released to the employee." : "Hidden from the employee again."); vDet(); };
 }
 
 // ───────── Calibration ─────────
+function sigSum(p) { const e = EMP[p.id]; if (!e) return "–"; const n = k => ["employee","reviewer"].filter(r => sigValid(e, k, r)).length;
+  return ["goals","H1","H2"].map(k => `${k === "goals" ? "Goals" : k} ${n(k)}/2`).join(" · "); }
 function vCal() {
   const ps = visible(), data = ps.map(p => { const e = EMP[p.id]; return {p, h1: e && score(e,"H1")?.v, h2: e && score(e,"H2")?.v, an: e && annual(e), pr: e ? prog(e) : 0, rel: e ? ["H1","H2"].filter(h => e.rel[h]).join(", ") : ""}; });
   const cnt = BANDS.map(b => [b, data.filter(d => band(d.an)?.[2] === b[2]).length]), rated = data.filter(d => d.an != null).length, max = Math.max(1, ...cnt.map(c => c[1])), f = v => v == null ? "–" : v.toFixed(2);
   app.innerHTML = `<h2 class="t">Calibration</h2><p class="lead">${rated} of ${ps.length} employees rated so far. Bharath Kumar and Zuhaib Zafar compare scores here before reviewers release them.</p>
 <div class="grid g2"><div class="card"><h3 style="margin-top:0">Annual band spread</h3><div class="dist">${cnt.map(([b,n]) => `<div><span>${b[2]} · ${b[1]}</span><span><i style="width:${n / max * 100}%"></i></span><b>${n}</b></div>`).join("")}</div></div>
 <div class="card"><h3 style="margin-top:0">Export</h3><p class="note">Copies every goal, progress and rating as CSV, ready to paste into Excel or Google Sheets.</p><button id="csv">Copy CSV</button> <span id="msg" class="note" role="status"></span></div></div>
-<h3>All employees</h3><div class="card scroll"><table class="stack"><thead><tr><th>Name</th><th>Dept</th><th>Reviewer</th><th class="n">Progress</th><th class="n">H1</th><th class="n">H2</th><th class="n">Annual</th><th>Band</th><th>Increment guide</th>${DEMO ? "" : "<th>Released</th>"}</tr></thead><tbody>${data.map(d => { const b = band(d.an);
-  return `<tr><td><a href="#people" data-go="${d.p.id}">${esc(d.p.name)}</a></td><td>${esc(d.p.dept)}</td><td>${esc(reviewerName(d.p))}</td><td class="n">${d.pr}%</td><td class="n">${f(d.h1)}</td><td class="n">${f(d.h2)}</td><td class="n"><b>${f(d.an)}</b></td><td>${b ? `<span class="pill">${b[2]}</span>` : ""}</td><td>${b ? incElig(d.p) ? esc(MATRIX[b[2]]) : "Next cycle" : ""}</td>${DEMO ? "" : `<td>${esc(d.rel) || "–"}</td>`}</tr>`; }).join("")}</tbody></table></div>`;
+<h3>All employees</h3><div class="card scroll"><table class="stack"><thead><tr><th>Name</th><th>Dept</th><th>Reviewer</th><th class="n">Progress</th><th class="n">H1</th><th class="n">H2</th><th class="n">Annual</th><th>Band</th><th>Increment guide</th>${DEMO ? "" : "<th>Released</th>"}<th>Signed</th></tr></thead><tbody>${data.map(d => { const b = band(d.an);
+  return `<tr><td><a href="#people" data-go="${d.p.id}">${esc(d.p.name)}</a></td><td>${esc(d.p.dept)}</td><td>${esc(reviewerName(d.p))}</td><td class="n">${d.pr}%</td><td class="n">${f(d.h1)}</td><td class="n">${f(d.h2)}</td><td class="n"><b>${f(d.an)}</b></td><td>${b ? `<span class="pill">${b[2]}</span>` : ""}</td><td>${b ? incElig(d.p) ? esc(MATRIX[b[2]]) : "Next cycle" : ""}</td>${DEMO ? "" : `<td>${esc(d.rel) || "–"}</td>`}<td>${sigSum(d.p)}</td></tr>`; }).join("")}</tbody></table></div>`;
   app.querySelectorAll("[data-go]").forEach(a => a.onclick = () => { UI.cur = +a.dataset.go; UI.dept = "All"; UI.q = ""; saveUI(); });
   app.querySelector("#csv").onclick = async () => {
     const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;

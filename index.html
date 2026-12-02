@@ -83,11 +83,18 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .rel{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:600}.rel input{width:22px;min-height:22px}
 .addf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;align-items:end}.addf label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
+.sigs{display:grid;gap:10px}.sig{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel)}
+.sig .tick{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-weight:800;color:var(--ok)}.sig.ok{border-color:var(--ok)}
+.sig small{color:var(--mute);font-size:13px}.sig.open{grid-template-columns:28px minmax(0,1fr)}.sig.open .sigact{grid-column:1/-1}
+.sigf{display:grid;gap:8px;max-width:520px}.sigf p{margin:0}.sigf label{display:grid;gap:4px}
+button.sm2{min-height:38px;padding:4px 14px;font-size:15px}
+#print{display:none}
+@media print{body{background:#fff!important}body>*:not(#print){display:none!important}#print{display:block;color:#000;font:12px/1.45 "Hanken Grotesk",Arial,sans-serif}#print h1{font-size:18px;margin:0 0 4px}#print h2{font-size:13px;margin:14px 0 4px}#print table{width:100%;border-collapse:collapse}#print th,#print td{border-bottom:1px solid #bbb;padding:4px 6px;text-align:left;vertical-align:top}#print .n{text-align:right}#print .pn{color:#555;font-size:11px}#print .pc{display:grid;gap:6px}#print .pc p{margin:0;white-space:pre-wrap}#print .ps{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:8px}#print .line{border-top:1px solid #000;margin-top:34px;padding-top:2px;font-size:11px}@page{margin:14mm}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header><svg viewBox="0 0 100 100" aria-label="Zada Zada"><defs><linearGradient id="zzg" gradientUnits="userSpaceOnUse" x1="14" y1="0" x2="86" y2="0"><stop offset="0" stop-color="#19d3ff"/><stop offset=".4" stop-color="#4f7dff"/><stop offset=".65" stop-color="#9a45ff"/><stop offset="1" stop-color="#ff2bd6"/></linearGradient></defs><rect width="100" height="100" rx="18" fill="#07052a"/><path d="M14 27V14h13 M73 14h13v13 M14 73v13h13 M86 73v13H73" fill="none" stroke="url(#zzg)" stroke-width="2.4"/><path d="M20 33h12L20 47h12 M36 47L42 33L48 47 M52 33v14h5a7 7 0 0 0 0-14z M68 47L74 33L80 47 M20 55h12L20 69h12 M36 69L42 55L48 69 M52 55v14h5a7 7 0 0 0 0-14z M68 69L74 55L80 69" fill="none" stroke="url(#zzg)" stroke-width="2.6" stroke-linejoin="round"/></svg>
 <div><h1>Zada Zada PMS</h1><p>Goals, half-yearly reviews and annual increments</p></div><span class="fy">FY Apr 2026 – Mar 2027<span id="cnt"></span></span><span id="who"></span></header>
 <nav id="nav"><a href="#people">People &amp; goals</a><a href="#calibration" data-admin>Calibration</a><a href="#increments" data-admin>Increments</a><a href="#directory" data-admin>Directory</a><a href="#framework">Framework</a></nav>
-<main id="app"><p class="note">Loading…</p></main><div id="toast"></div>
+<main id="app"><p class="note">Loading…</p></main><div id="toast"></div><div id="print"></div>
 <script src="config.js"></script>
 <script src="supabase.js"></script>
 <script src="app.js"></script>

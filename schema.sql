@@ -188,3 +188,35 @@ alter function private.can_see(bigint) set search_path = public, private;
 alter function private.can_review(bigint) set search_path = public, private;
 alter function private.my_reviewer_id() set search_path = public, private;
 alter function public.set_progress(bigint, text, int, int, int) set search_path = public, private;
+
+-- ───────── Signatures (goal agreement and review sign-off) ─────────
+create table public.signatures (
+  id bigint generated always as identity primary key,
+  employee_id bigint not null references public.employees(id) on delete cascade,
+  fy text not null,
+  kind text not null check (kind in ('goals','H1','H2')),
+  signer_role text not null check (signer_role in ('employee','reviewer')),
+  typed_name text not null check (length(trim(typed_name)) >= 2),
+  snapshot text not null,          -- fingerprint of what was signed; app flags it if goals/review change later
+  signed_by text,                  -- set by trigger from the signed-in email
+  signed_at timestamptz            -- set by trigger, server time
+);
+create index on public.signatures (employee_id, fy);
+create or replace function private.stamp_signature() returns trigger
+language plpgsql security definer set search_path = public, private as $$
+begin new.signed_by := lower(auth.jwt() ->> 'email'); new.signed_at := now(); return new; end $$;
+create trigger signatures_stamp before insert on public.signatures for each row execute function private.stamp_signature();
+alter table public.signatures enable row level security;
+revoke all on public.signatures from anon;
+grant select, insert on public.signatures to authenticated;
+create policy sig_read on public.signatures for select to authenticated using (private.can_see(employee_id));
+create policy sig_insert on public.signatures for insert to authenticated with check (
+  (signer_role = 'employee' and employee_id = private.my_id() and (
+     (kind = 'goals' and exists (select 1 from goals g where g.employee_id = signatures.employee_id and g.fy = signatures.fy))
+     or (kind in ('H1','H2') and exists (select 1 from reviews r where r.employee_id = signatures.employee_id and r.fy = signatures.fy and r.half = signatures.kind and r.released))))
+  or
+  (signer_role = 'reviewer' and private.can_review(employee_id) and (
+     (kind = 'goals' and exists (select 1 from goals g where g.employee_id = signatures.employee_id and g.fy = signatures.fy))
+     or (kind in ('H1','H2') and exists (select 1 from reviews r where r.employee_id = signatures.employee_id and r.fy = signatures.fy and r.half = signatures.kind))))
+);
+-- No update or delete policy: signatures are permanent.
